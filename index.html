@@ -910,12 +910,23 @@
     const swipeHint = document.getElementById('swipeHint');
     const galleryImgs = Array.from(document.querySelectorAll('.works-gallery img'));
     let currentImgIndex = -1;
-    function openLightbox(index) {
-      const img = galleryImgs[index];
+    let currentGalleryImgs = [];
+
+    function getVisibleGalleryImgs() {
+      return galleryImgs.filter(img => {
+        const figure = img.closest('figure');
+        return figure && figure.style.display !== 'none';
+      });
+    }
+
+    function openLightbox(img) {
+      currentGalleryImgs = getVisibleGalleryImgs();
+      currentImgIndex = currentGalleryImgs.indexOf(img);
+      if (currentImgIndex === -1) return;
+
       lightboxImg.src = img.src;
       lightboxCaption.textContent = img.alt;
       lightbox.classList.add('open');
-      currentImgIndex = index;
       document.body.style.overflow = 'hidden';
       if (window.innerWidth <= 600 && swipeHint) swipeHint.style.display = 'block';
     }
@@ -923,21 +934,30 @@
       lightbox.classList.remove('open');
       lightboxImg.src = '';
       currentImgIndex = -1;
+      currentGalleryImgs = [];
       document.body.style.overflow = '';
     }
     function showPrevImage() {
+      currentGalleryImgs = getVisibleGalleryImgs();
+      currentImgIndex = currentGalleryImgs.indexOf(
+        galleryImgs.find(img => img.src === lightboxImg.src)
+      );
       if (currentImgIndex > 0) {
-        openLightbox(currentImgIndex - 1);
+        openLightbox(currentGalleryImgs[currentImgIndex - 1]);
       }
     }
     function showNextImage() {
-      if (currentImgIndex < galleryImgs.length - 1) {
-        openLightbox(currentImgIndex + 1);
+      currentGalleryImgs = getVisibleGalleryImgs();
+      currentImgIndex = currentGalleryImgs.indexOf(
+        galleryImgs.find(img => img.src === lightboxImg.src)
+      );
+      if (currentImgIndex !== -1 && currentImgIndex < currentGalleryImgs.length - 1) {
+        openLightbox(currentGalleryImgs[currentImgIndex + 1]);
       }
     }
-    galleryImgs.forEach((img, idx) => {
+    galleryImgs.forEach(img => {
       img.addEventListener('click', function() {
-        openLightbox(idx);
+        openLightbox(img);
       });
     });
     document.getElementById('closeLightbox').onclick = closeLightbox;
