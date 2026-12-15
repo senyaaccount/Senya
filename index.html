@@ -861,7 +861,7 @@
       </form>
     </section>
   </main>
-  <div id="lightbox" class="lightbox" aria-modal="true" role="dialog">
+  <div id="lightbox" class="lightbox" aria-modal="true" role="dialog" aria-labelledby="lightboxCaption">
     <button class="close-btn" id="closeLightbox" aria-label="Close">X</button>
     <img src="" alt="Expanded Work Image" id="lightboxImage">
     <p class="swipe-hint" id="swipeHint">Swipe left/right to browse</p>
@@ -909,8 +909,10 @@
     const lightboxCaption = document.getElementById('lightboxCaption');
     const swipeHint = document.getElementById('swipeHint');
     const galleryImgs = Array.from(document.querySelectorAll('.works-gallery img'));
+    const closeLightboxButton = document.getElementById('closeLightbox');
     let currentImgIndex = -1;
     let currentGalleryImgs = [];
+    let lightboxOpener = null;
 
     function getVisibleGalleryImgs() {
       return galleryImgs.filter(img => {
@@ -924,10 +926,14 @@
       currentImgIndex = currentGalleryImgs.indexOf(img);
       if (currentImgIndex === -1) return;
 
+      if (!lightbox.classList.contains('open')) {
+        lightboxOpener = img;
+      }
       lightboxImg.src = img.src;
       lightboxCaption.textContent = img.alt;
       lightbox.classList.add('open');
       document.body.style.overflow = 'hidden';
+      closeLightboxButton.focus();
       if (window.innerWidth <= 600 && swipeHint) swipeHint.style.display = 'block';
     }
     function closeLightbox() {
@@ -936,6 +942,12 @@
       currentImgIndex = -1;
       currentGalleryImgs = [];
       document.body.style.overflow = '';
+      if (lightboxOpener) {
+        lightboxOpener.setAttribute('tabindex', '-1');
+        lightboxOpener.focus();
+        lightboxOpener.removeAttribute('tabindex');
+        lightboxOpener = null;
+      }
     }
     function showPrevImage() {
       currentGalleryImgs = getVisibleGalleryImgs();
@@ -960,7 +972,7 @@
         openLightbox(img);
       });
     });
-    document.getElementById('closeLightbox').onclick = closeLightbox;
+    closeLightboxButton.onclick = closeLightbox;
     lightbox.addEventListener('click', function(e) {
       if (e.target === lightbox) closeLightbox();
     });
@@ -969,6 +981,24 @@
       if (e.key === "Escape") closeLightbox();
       if (e.key === "ArrowLeft") showPrevImage();
       if (e.key === "ArrowRight") showNextImage();
+      if (e.key === "Tab") {
+        const focusable = Array.from(lightbox.querySelectorAll(
+          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )).filter(el => el.offsetParent !== null);
+        if (focusable.length === 0) {
+          e.preventDefault();
+          return;
+        }
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (e.shiftKey && (document.activeElement === first || !lightbox.contains(document.activeElement))) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && (document.activeElement === last || !lightbox.contains(document.activeElement))) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     });
     let touchStartX = null;
     let touchEndX = null;
